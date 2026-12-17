@@ -37,6 +37,11 @@ on:
         type: choice
         default: both
         options: [both, standard, channel]
+      macos_runner:
+        description: Apple silicon runner for the server and both desktop editions
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-15]
       publish:
         description: Publish this v* tag to R2 and GitHub Release
         type: boolean
@@ -171,13 +176,15 @@ jobs:
     name: Remote server
     needs: check
     uses: ./.github/workflows/remote.yml
+    with:
+      macos_runner: ${{ inputs.macos_runner || 'macos-26' }}
 
   # Each build once per edition (check's editions): the channel build's
   # files and artifacts end in -channel.
   macos:
     name: Build for macOS (${{ matrix.edition }})
     needs: [check, remote]
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner == 'macos-15' && 'macos-15' || 'macos-26' }}
     strategy:
       # One edition failing leaves the other building, to be re-run alone.
       fail-fast: false

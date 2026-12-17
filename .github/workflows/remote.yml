@@ -20,6 +20,10 @@ on:
     tags: ['server-*']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      macos_runner:
+        type: string
+        default: macos-26
 
 permissions:
   contents: read
@@ -32,7 +36,7 @@ jobs:
     name: Build the remote server
     # A Mac, as only one builds for macOS: the Linux builds are
     # cross-compiled, the macOS x64 one by an x64 Dart SDK under Rosetta.
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner == 'macos-15' && 'macos-15' || 'macos-26' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
