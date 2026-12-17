@@ -42,10 +42,6 @@ on:
         type: choice
         default: macos-26
         options: [macos-26, macos-15]
-      recover_190:
-        description: Use only the verified 1.9.0 packages pinned in this workflow
-        type: boolean
-        default: false
       publish:
         description: Publish this v* tag to R2 and GitHub Release
         type: boolean
@@ -177,7 +173,6 @@ jobs:
   # build a host needs from download.ccapitoken.cc (docs/ssh-remote.md, 9.3). Its
   # artifacts: remote (VERSION, servers.json, the .gz), remote-linux.
   remote:
-    if: inputs.recover_190 != true
     name: Remote server
     needs: check
     uses: ./.github/workflows/remote.yml
@@ -489,67 +484,10 @@ jobs:
           done
           cat "$GITHUB_STEP_SUMMARY"
 
-  # Temporary fallback for the hosted Apple silicon capacity incident.
-  # Server, Windows and Linux from run 50075685819. Both macOS editions
-  # from run 50089355125 (Intel launch in Actions, arm64 launch on a Mac).
-  # All were built against the same server. Recheck the entire archives
-  # without any publishing credentials before handing them to publish.
-  recover:
-    if: inputs.recover_190 && inputs.publish && inputs.editions == 'both' && github.ref == 'refs/tags/v1.9.0'
-    needs: check
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Require the original source and exact verified inputs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test '${{ needs.check.outputs.version }}' = '1.9.0+25'
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.9.0" --jq .object.sha)" = "$GITHUB_SHA"
-          git diff --exit-code 2af241c29e6864a0fe32a2d023dfa779617c4fec HEAD -- . ':!.github/workflows/'
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v1.8.5
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '[.[]|select(.tag_name=="v1.9.0")]|length')" = 0
-          test "$(curl -fsS "https://download.ccapitoken.cc/releases/latest.json?$GITHUB_RUN_ID" | jq -r .version)" = '1.8.5+24'
-          while read -r name id digest; do
-            file="$RUNNER_TEMP/$name.zip"
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$file"
-            echo "$digest  $file" | sha256sum --check -
-            mkdir -p "dist/$name"
-            unzip -q "$file" -d "dist/$name"
-          done <<'PACKAGES'
-          remote 17127812537 54392fdbb637a0a61e6e207d2c0fd49a785f94e1528799a38c5b6ebe93b3419a
-          windows 17127604577 fb30966ac150f2d67a7e1ed53d450a579a8dcfaeca0ef216292d1b84bed9b0dc
-          windows-channel 17127699562 460d5795eb6d01fa5f6cfea30f5907709e42471e9e80c3062db3cb1f2ab7dfd9
-          linux-arm64 17128328506 f99bacc98baf43005710268c6e4397c3781b281d8de9cf87f5096d164b88106b
-          linux-arm64-channel 17128790449 a3ed35d95c62e65f4444c32d72ed880af933c745663dc9c69dd770763060e5c2
-          linux-x64 17127814348 0438ee013cc23dfaa36e74cb5c1a1ab8b0ef1fc7584a1f89d37ab87e6e7198eb
-          linux-x64-channel 17127947784 f73aa4e70b40865a67b7bd2159359ae2cb1f0fa7d95d9a5ec4d9e529f52e306f
-          macos 17135670649 c0f54c1e7bc0348f6140eefee725faa24bbfd3a9bee945da4b88a0583f8c5e9d
-          macos-channel 17134311666 1a62185c6f90950eb283541c3d75138980c9b60ce85060012bb828d450448658
-          PACKAGES
-          test "$(cat dist/remote/VERSION)" = '1.9.0.25-e0003c3529c1'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: verified-190
-          path: dist/
-          compression-level: 0
-          if-no-files-found: error
-
   publish:
     name: Publish to download.ccapitoken.cc
-    needs: [check, remote, macos, windows, linux, recover]
-    if: >-
-      ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.publish == 'true' &&
-      ((inputs.recover_190 && needs.recover.result == 'success') ||
-       (!inputs.recover_190 && needs.remote.result == 'success' && needs.macos.result == 'success' &&
-        needs.windows.result == 'success' && needs.linux.result == 'success')) }}
+    needs: [check, remote, macos, windows, linux]
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     # The update signing key and the R2 token are this environment's
     # secrets.
@@ -579,7 +517,6 @@ jobs:
           cache: true
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.recover_190 && 'verified-190' || '' }}
           path: dist
       - name: Gather the files
         run: |
@@ -692,10 +629,8 @@ jobs:
           notes=(--generate-notes)
           [ -f "release-notes/$MARKETING.en.md" ] && notes=(--notes-file "release-notes/$MARKETING.en.md")
           # Published again: the release is made anew, on the tag's commit.
-          if [ "${{ inputs.recover_190 }}" != true ]; then
-            gh release delete "v$MARKETING" --yes 2>/dev/null || true
-          fi
-          gh release create "v$MARKETING" --verify-tag --title "CCCode $MARKETING" "${notes[@]}" \
+          gh release delete "v$MARKETING" --yes 2>/dev/null || true
+          gh release create "v$MARKETING" --title "CCCode $MARKETING" "${notes[@]}" \
             out/CCCode-$MARKETING-arm64.dmg out/CCCode-$MARKETING-x64.dmg out/CCCode-$MARKETING-setup.exe \
             out/CCCode-$MARKETING-linux-amd64.deb out/CCCode-$MARKETING-linux-arm64.deb \
             out/CCCode-$MARKETING-linux-amd64.tar.gz out/CCCode-$MARKETING-linux-arm64.tar.gz
