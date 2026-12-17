@@ -35,6 +35,7 @@ jobs:
           git diff --exit-code 2af241c29e6864a0fe32a2d023dfa779617c4fec HEAD -- . ':!.github/workflows/'
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17127812537/zip" > "$RUNNER_TEMP/remote.zip"
           echo "54392fdbb637a0a61e6e207d2c0fd49a785f94e1528799a38c5b6ebe93b3419a  $RUNNER_TEMP/remote.zip" | shasum -a 256 -c -
+          mkdir -p build/remote
           unzip -q "$RUNNER_TEMP/remote.zip" -d build/remote
           test "$(cat build/remote/VERSION)" = '1.9.0.25-e0003c3529c1'
       - uses: subosito/flutter-action@v2
