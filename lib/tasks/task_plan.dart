@@ -106,6 +106,8 @@ class TaskStep {
 }
 
 class TaskPlan {
+  static const defaultTitle = 'Task plan';
+
   TaskPlan({
     required this.title,
     required List<TaskStep> steps,

@@ -8,6 +8,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:bao_markdown/bao_markdown.dart';
 
+import '../../images/image_toolbar.dart';
+import '../../images/image_tools.dart';
+import '../../images/media_creation.dart';
+import '../../videos/storyboard_editor.dart';
+import '../../videos/video_widgets.dart';
 import '../../kernel/agent_kernel.dart';
 import '../../kernel/kernel_types.dart';
 import '../../keybindings/chat_keybindings.dart';
@@ -66,6 +71,8 @@ class _Trigger {
 /// The chat input: an editor of plain text (bao_markdown's, see
 /// [ComposerController]) with tags in it.
 ///
+enum ComposerMode { chat, image, video }
+
 /// The dock's composer sends to [session]. With [onSubmit] it edits instead
 /// (e.g. a sent message reopened in the history): it starts from
 /// [initialText], shows no stop button or context ring, and Esc calls
@@ -84,6 +91,8 @@ class ChatComposer extends StatefulWidget {
     super.key,
     required this.session,
     this.contextPanelOpen = false,
+    this.mode = ComposerMode.chat,
+    this.onModeChanged,
     this.onToggleContextPanel,
     this.initialText,
     this.initialImages = const [],
@@ -97,6 +106,8 @@ class ChatComposer extends StatefulWidget {
   });
 
   final ChatSession session;
+  final ComposerMode mode;
+  final ValueChanged<ComposerMode>? onModeChanged;
   final bool contextPanelOpen;
   final VoidCallback? onToggleContextPanel;
 
@@ -157,6 +168,11 @@ class ChatComposerState extends State<ChatComposer>
   final GlobalKey _boxKey = GlobalKey();
   final GlobalKey<ComposerPickerState> _modePickerKey = GlobalKey();
   final GlobalKey<ComposerPickerState> _modelPickerKey = GlobalKey();
+
+  bool get _isVideo => widget.mode == ComposerMode.video;
+  bool get _isMedia => widget.mode != ComposerMode.chat;
+  MediaCreation get _creation =>
+      _isVideo ? widget.session.videoCreation : widget.session.imageCreation;
 
   bool _hasContent = false;
 
@@ -261,6 +277,7 @@ class ChatComposerState extends State<ChatComposer>
   /// its text goes in as it is, past the long-paste tag; files and images
   /// still come in as such.
   Future<bool> _paste({bool raw = false}) async {
+    raw = raw || _isMedia;
     final files = await WindowControls.readPasteboardFiles();
     if (!mounted) return false;
     if (files.isNotEmpty) {
@@ -279,7 +296,7 @@ class ChatComposerState extends State<ChatComposer>
         return true;
       }
     }
-    if (widget.session.acceptsImages) {
+    if (_isMedia || widget.session.acceptsImages) {
       final images = await WindowControls.readPasteboardImages();
       if (images.isNotEmpty) {
         await _addImages(images);
@@ -288,7 +305,7 @@ class ChatComposerState extends State<ChatComposer>
     }
     if (text == null || !mounted) return false;
     var plain = MdAtoms.strip(text.replaceAll('\r\n', '\n'));
-    if (widget.session.acceptsImages) {
+    if (!_isMedia && widget.session.acceptsImages) {
       plain = await _picturesIn(plain);
       if (!mounted) return false;
     }
@@ -404,6 +421,23 @@ class ChatComposerState extends State<ChatComposer>
   /// Puts [images] in at [at] (in place of the selection when null), each
   /// as a reference in the text, numbered on from the conversation's last.
   Future<void> _addImages(List<ImageAttachment> images, {int? at}) async {
+    if (!mounted) return;
+    if (_isMedia) {
+      final creation = _creation;
+      if (!creation.acceptsReferences(
+        _images.length + images.length,
+        context.l10n,
+      )) {
+        return;
+      }
+      if (images.any(
+        (image) => image.bytes.length > ImageHost.maxReferenceBytes,
+      )) {
+        creation.updateError(context.l10n.imageFilesOnly);
+        return;
+      }
+      if (creation.error != null) creation.updateError(null);
+    }
     final added = (await _numbered(images)).nonNulls;
     if (!mounted || added.isEmpty) return;
     _insertTags([
@@ -417,10 +451,14 @@ class ChatComposerState extends State<ChatComposer>
   Future<List<ImageAttachment?>> _numbered(
     List<ImageAttachment?> images,
   ) async {
-    final prepared = await Future.wait([
-      for (final image in images)
-        image == null ? Future<ImageAttachment?>.value() : prepareImage(image),
-    ]);
+    final prepared = _isMedia
+        ? images
+        : await Future.wait([
+            for (final image in images)
+              image == null
+                  ? Future<ImageAttachment?>.value()
+                  : prepareImage(image),
+          ]);
     if (!mounted) return [for (final _ in images) null];
     var next =
         math.max(widget.session.lastImageNumber, _pool.keys.fold(0, math.max)) +
@@ -437,6 +475,74 @@ class ChatComposerState extends State<ChatComposer>
     return numbered;
   }
 
+  // Replacing the draft is a single undoable edit. No automatic submission.
+  void reusePrompt(String prompt) {
+    _controller
+      ..breakUndo()
+      ..replace(0, _controller.length, prompt)
+      ..breakUndo();
+    _focusNode.requestFocus();
+  }
+
+  // Stack successive selections in shot order, keeping any existing name.
+  Future<void> appendVideoFrame(ImageAttachment image) =>
+      _addImages([image], at: _controller.length);
+
+  Future<void> editResult(String path) async {
+    final creation = _creation;
+    if (!creation.acceptsReferences(1, context.l10n)) return;
+    final before = _controller.text;
+    try {
+      final input = await ImageHost('.').readImage(path);
+      if (!mounted || before != _controller.text) return;
+      final added = await _numbered([
+        ImageAttachment(
+          bytes: input.bytes,
+          mediaType: input.mediaType,
+          name: input.name,
+        ),
+      ]);
+      if (!mounted || before != _controller.text) return;
+      if (added.single?.number case final number?) {
+        creation.updateError(null);
+        reusePrompt('${ComposerImageEmbed.of(number).atom} ');
+      }
+    } on ImageToolError catch (error) {
+      if (mounted) creation.updateError(error.toString());
+    }
+  }
+
+  Future<void> _insertReferences(
+    List<String> paths,
+    ImageHost host, {
+    int? at,
+  }) async {
+    final creation = _creation;
+    if (!creation.acceptsReferences(
+      _images.length + paths.length,
+      context.l10n,
+    )) {
+      return;
+    }
+    try {
+      final references = <ImageAttachment>[];
+      for (final path in paths) {
+        final input = await host.readImage(path);
+        if (!mounted) return;
+        references.add(
+          ImageAttachment(
+            bytes: input.bytes,
+            mediaType: input.mediaType,
+            name: input.name,
+          ),
+        );
+      }
+      await _addImages(references, at: at);
+    } on ImageToolError catch (error) {
+      if (mounted) creation.updateError(error.toString());
+    }
+  }
+
   /// Puts [files] in at [at] (in place of the selection when null), in
   /// their order: each a tag of its path, from the project's root when it
   /// is in it, or, for an image the conversation takes, the image. [here],
@@ -449,6 +555,19 @@ class ChatComposerState extends State<ChatComposer>
     bool here = false,
   }) async {
     if (files.isEmpty) return;
+    if (_isMedia) {
+      if (files.any((file) => !file.maybeImage)) {
+        _creation.updateError(context.l10n.imageFilesOnly);
+        return;
+      }
+      final cwd = here ? '.' : widget.session.kernelContext.cwd ?? '.';
+      await _insertReferences(
+        [for (final file in files) file.path],
+        ImageHost(cwd),
+        at: at,
+      );
+      return;
+    }
     var images = <ImageAttachment?>[for (final _ in files) null];
     if (widget.session.acceptsImages) {
       images = await _numbered(
@@ -601,7 +720,14 @@ class ChatComposerState extends State<ChatComposer>
     _focusNode.requestFocus();
   }
 
-  bool get _canSend => _hasContent || _images.isNotEmpty;
+  String get _imagePrompt =>
+      composerPieces(_controller.text).whereType<String>().join().trim();
+
+  bool get _canSend => switch (widget.mode) {
+    ComposerMode.video => _images.isNotEmpty,
+    ComposerMode.image => _imagePrompt.isNotEmpty,
+    ComposerMode.chat => _hasContent || _images.isNotEmpty,
+  };
 
   // --- Suggested prompt ----------------------------------------------------
 
@@ -835,7 +961,7 @@ class ChatComposerState extends State<ChatComposer>
       _leaveHistory();
     }
     final hasContent = text.trim().isNotEmpty;
-    final trigger = _findTrigger(text);
+    final trigger = _isMedia ? null : _findTrigger(text);
 
     if (trigger == null || !trigger.sameAnchor(_dismissedTrigger)) {
       _dismissedTrigger = null;
@@ -1069,8 +1195,7 @@ class ChatComposerState extends State<ChatComposer>
 
   bool get _caretAtEnd {
     final selection = _controller.selection;
-    return selection.isCollapsed &&
-        selection.baseOffset >= _controller.length;
+    return selection.isCollapsed && selection.baseOffset >= _controller.length;
   }
 
   @override
@@ -1091,7 +1216,7 @@ class ChatComposerState extends State<ChatComposer>
   @override
   Map<String, VoidCallback> get chatCommands {
     final menu = _trigger != null;
-    final history = widget.onSubmit == null;
+    final history = widget.onSubmit == null && !_isMedia;
     return {
       // Always: with nothing to send, Enter does nothing (no new line).
       ChatCommandIds.submit: _submit,
@@ -1128,6 +1253,10 @@ class ChatComposerState extends State<ChatComposer>
   /// Picks the mode after the one picked, back to the first after the
   /// last.
   void _nextMode(KernelChoice modes) {
+    if (_isMedia) {
+      widget.onModeChanged?.call(ComposerMode.chat);
+      return;
+    }
     final options = modes.options;
     final at = options.indexWhere((o) => o.id == modes.selected.id);
     modes.onSelected(options[(at + 1) % options.length]);
@@ -1445,11 +1574,34 @@ class ChatComposerState extends State<ChatComposer>
   /// The dock's composer shows a stop button while a turn runs; an editing
   /// composer can always submit (resending stops the running turn).
   bool get _showsStop =>
+      !_isMedia &&
       widget.onSubmit == null &&
       widget.session.isStreaming &&
       !(widget.session.canQueue && _canSend);
 
   void _submit() {
+    if (_isVideo) {
+      unawaited(
+        widget.session.videoCreation.submit(
+          _images,
+          _imagePrompt,
+          context.l10n,
+        ),
+      );
+      return;
+    }
+    if (_isMedia) {
+      // Keep the prompt and references ready for variations or a retry.
+      unawaited(
+        widget.session.imageCreation.submit(
+          prompt: _imagePrompt,
+          references: _images,
+          session: widget.session.sessionId,
+          l10n: context.l10n,
+        ),
+      );
+      return;
+    }
     // Empty while a turn runs, messages queued behind it: the first of them
     // taken up now, as its Send Now.
     if (widget.onSubmit == null && widget.session.isStreaming && !_canSend) {
@@ -1479,7 +1631,7 @@ class ChatComposerState extends State<ChatComposer>
   Widget build(BuildContext context) {
     _shownBuilt = _shownOfText();
     final focused = _focusNode.hasFocus;
-    final suggestion = widget.onSubmit == null
+    final suggestion = widget.onSubmit == null && !_isMedia
         ? widget.session.promptSuggestion
         : null;
     // Its key follows the keybindings (the window builds again when they
@@ -1522,7 +1674,7 @@ class ChatComposerState extends State<ChatComposer>
         delegate: this,
         child: DragTarget<StashDragData>(
           onWillAcceptWithDetails: (details) =>
-              details.data.references.isNotEmpty,
+              !_isMedia && details.data.references.isNotEmpty,
           onAcceptWithDetails: (details) =>
               _dropStashes(details.offset, details.data.references),
           builder: (context, stashes, _) => DragTarget<FileDragData>(
@@ -1580,6 +1732,8 @@ class ChatComposerState extends State<ChatComposer>
     return [
       session,
       widget.onSubmit == null,
+      widget.mode,
+      widget.onModeChanged != null,
       widget.tapRegionGroupId,
       widget.contextPanelOpen,
       widget.onToggleContextPanel,
@@ -1632,10 +1786,7 @@ class ChatComposerState extends State<ChatComposer>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ComposerImages(
-              images: _pool,
-              child: _editor!,
-            ),
+            ComposerImages(images: _pool, child: _editor!),
             _buildToolbar(),
           ],
         ),
@@ -1859,7 +2010,11 @@ class ChatComposerState extends State<ChatComposer>
         placeholder: switch ((_suggestion, _suggestionKey)) {
           (final suggestion?, final key?) => '$suggestion    $key',
           (final suggestion?, null) => suggestion,
-          (null, _) => context.l10n.composerPlaceholder,
+          (null, _) => switch (widget.mode) {
+            ComposerMode.chat => context.l10n.composerPlaceholder,
+            ComposerMode.image => context.l10n.imagePromptHint,
+            ComposerMode.video => context.l10n.videoPromptHint,
+          },
         }.replaceAll(RegExp(r'[\x00-\x1f]+'), ' '),
         onKey: _handleKey,
         onPaste: _paste,
@@ -1875,11 +2030,103 @@ class ChatComposerState extends State<ChatComposer>
     );
   }
 
+  Widget _modePicker(KernelChoice? modes) {
+    final image = KernelOption(
+      'cc-image',
+      'Image',
+      Codicons.fileMedia,
+      context.l10n.imageModeDescription,
+    );
+    final video = KernelOption(
+      'cc-video',
+      'Video',
+      Codicons.deviceCameraVideo,
+      context.l10n.videoModeDescription,
+    );
+    final options = modes?.options ?? const <KernelOption>[];
+    final selected =
+        modes?.selected ??
+        const KernelOption('agent', 'Agent', Codicons.hubot, '');
+    return ComposerPicker(
+      key: _modePickerKey,
+      options: [
+        if (modes == null) selected else ...options,
+        if (widget.onModeChanged != null && widget.onSubmit == null) ...[
+          image,
+          video,
+        ],
+      ],
+      selected: switch (widget.mode) {
+        ComposerMode.chat => selected,
+        ComposerMode.image => image,
+        ComposerMode.video => video,
+      },
+      emphasized: true,
+      tooltip: _hovers.mode,
+      tapRegionGroupId: widget.tapRegionGroupId,
+      focusNode: _focusNode,
+      onSelected: (option) {
+        if (option.id == image.id || option.id == video.id) {
+          widget.onModeChanged?.call(
+            option.id == image.id ? ComposerMode.image : ComposerMode.video,
+          );
+          return;
+        }
+        if (_isMedia) widget.onModeChanged?.call(ComposerMode.chat);
+        if (!_isMedia || option.id != selected.id) {
+          modes?.onSelected(option);
+        }
+      },
+    );
+  }
+
   Widget _buildToolbar() {
     final session = widget.session;
     // Only the dock's composer picks the kernel, and only until it starts.
     final kernel = widget.onSubmit == null ? session.kernelChoice : null;
     final mode = session.modes;
+    if (_isVideo) {
+      final creation = session.videoCreation;
+      return VideoToolbar(
+        creation: creation,
+        mode: _modePicker(mode),
+        focusNode: _focusNode,
+        onBoard: () => showStoryboard(
+          this.context,
+          creation,
+          _images,
+          _imagePrompt,
+          session.selected(KernelChoiceKind.model),
+        ),
+        tapRegionGroupId: widget.tapRegionGroupId,
+        onAttach: WindowControls.canPickFiles ? _attachContext : null,
+        sendButton: () => _SendButton(
+          actionLabel: this.context.l10n.videoExport,
+          streaming: creation.busy,
+          enabled: _canSend,
+          onSend: _submit,
+          onStop: creation.cancel,
+        ),
+      );
+    }
+    if (_isMedia) {
+      final creation = session.imageCreation;
+      return ImageToolbar(
+        creation: creation,
+        mode: _modePicker(mode),
+        modelKey: _modelPickerKey,
+        focusNode: _focusNode,
+        tapRegionGroupId: widget.tapRegionGroupId,
+        onAttach: WindowControls.canPickFiles ? _attachContext : null,
+        sendButton: () => _SendButton(
+          actionLabel: this.context.l10n.imagePickGenerate,
+          streaming: creation.busy,
+          enabled: _canSend && creation.selected != null,
+          onSend: _submit,
+          onStop: creation.cancel,
+        ),
+      );
+    }
     final permission = session.permissions;
     final model = session.models;
     final context = session.context;
@@ -1914,16 +2161,7 @@ class ChatComposerState extends State<ChatComposer>
                       const SizedBox(width: 2),
                     ],
                     if (mode != null) ...[
-                      ComposerPicker(
-                        key: _modePickerKey,
-                        options: mode.options,
-                        selected: mode.selected,
-                        emphasized: true,
-                        tooltip: _hovers.mode,
-                        tapRegionGroupId: widget.tapRegionGroupId,
-                        focusNode: _focusNode,
-                        onSelected: mode.onSelected,
-                      ),
+                      _modePicker(mode),
                       const SizedBox(width: 2),
                     ],
                     if (permission != null) ...[
@@ -2140,12 +2378,14 @@ class _RingPainter extends CustomPainter {
 
 class _SendButton extends StatelessWidget {
   const _SendButton({
+    this.actionLabel,
     required this.streaming,
     required this.enabled,
     required this.onSend,
     required this.onStop,
   });
 
+  final String? actionLabel;
   final bool streaming;
   final bool enabled;
   final VoidCallback onSend;
@@ -2168,7 +2408,7 @@ class _SendButton extends StatelessWidget {
               {...input, ChatContextKeys.requestInProgress: true},
             )
           : ChatKeys.titleWithKey(
-              context.l10n.cmdChatSubmit,
+              actionLabel ?? context.l10n.cmdChatSubmit,
               ChatCommandIds.submit,
               input,
             ),

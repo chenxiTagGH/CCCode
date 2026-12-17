@@ -33,14 +33,18 @@ class ImageGenerator {
     ProviderModel model,
     ImageRequest request, {
     String? session,
+    Future<void>? cancelled,
   }) async {
     final route = await NetworkProxy.instance.resolve();
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 30)
       ..findProxy = route.findProxy;
+    // Only the transport dedicated to this request may be closed.
+    cancelled?.then((_) => client.close(force: true));
     try {
       final images = switch ((provider.protocol, model.kind)) {
         (ProviderProtocol.codex, _) => await _codex(
+          cancelled == null ? null : client,
           provider,
           model,
           request,
@@ -133,6 +137,7 @@ class ImageGenerator {
   /// the backend has none, the Responses API's `image_generation` tool, by
   /// one of the provider's conversation models.
   Future<List<GeneratedImage>> _codex(
+    HttpClient? client,
     ModelProvider provider,
     ProviderModel model,
     ImageRequest request,
@@ -161,6 +166,7 @@ class ImageGenerator {
       body,
       contentType: type,
       session: session,
+      client: client,
       timeout: timeout,
     );
     if (status < 400) return parseImagesResponse(_decode(text, url));
@@ -186,6 +192,7 @@ class ImageGenerator {
       utf8.encode(jsonEncode(responsesImageBody(chat, request))),
       contentType: ContentType.json,
       session: session,
+      client: client,
       events: true,
       timeout: timeout,
     );

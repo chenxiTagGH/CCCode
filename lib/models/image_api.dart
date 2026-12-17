@@ -99,6 +99,11 @@ double? parseAspectRatio(String? aspect) {
   return (width: width, height: height);
 }
 
+/// GPT Image 2 uses the requested aspect. Keep the three fixed sizes for
+/// the other GPT Image variants, including the 2.5 relays.
+bool usesFixedGptImageSizes(String model) =>
+    _isGptImage(model) && model.toLowerCase().split('/').last != 'gpt-image-2';
+
 /// The size [request] goes as to [model], as it takes sizes: the one
 /// asked; else of its aspect ratio, the nearest it offers (GPT Image 1,
 /// DALL·E), or about a megapixel, each side a multiple of 16 (GPT Image 2,
@@ -115,7 +120,7 @@ String? imageSizeFor(String model, ImageRequest request) {
     fixed = const ['1024x1024', '1792x1024', '1024x1792'];
   } else if (name.startsWith('dall-e')) {
     fixed = const ['1024x1024'];
-  } else if (RegExp(r'^(?:gpt-image|chatgpt-image)').hasMatch(name)) {
+  } else if (usesFixedGptImageSizes(name)) {
     fixed = const ['1024x1024', '1536x1024', '1024x1536'];
   }
   if (fixed != null) {
@@ -164,8 +169,7 @@ Map<String, Object?> imageGenerationBody(
       'quality': ?request.quality,
       'background': ?request.background,
       'output_format': ?request.outputFormat,
-      if (request.outputCompression case final compression?)
-        'output_compression': compression,
+      'output_compression': ?request.outputCompression,
     },
     if (dalle) ...{
       if (request.quality case 'high' || 'hd') 'quality': 'hd',

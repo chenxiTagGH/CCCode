@@ -1186,7 +1186,9 @@ void main() {
     expect(menuRow, findsOneWidget);
     final focus = tester.widget<MarkdownEditor>(composerEditor()).focusNode!;
     expect(focus.hasFocus, isTrue);
-    await pressKey(tester, LogicalKeyboardKey.arrowDown); // Plan -> Agent
+    await pressKey(tester, LogicalKeyboardKey.arrowDown); // Plan -> Image
+    await pressKey(tester, LogicalKeyboardKey.arrowDown); // Image -> Video
+    await pressKey(tester, LogicalKeyboardKey.arrowDown); // Video -> Agent
     await pressKey(tester, LogicalKeyboardKey.enter);
     await settleAnimations(tester);
     expect(menuRow, findsNothing);

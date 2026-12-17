@@ -44,7 +44,14 @@ Future<List<GeneratedImage>> generateImages(
   ProviderModel model,
   ImageRequest request, {
   String? session,
-}) => _images.generate(provider, model, request, session: session);
+  Future<void>? cancelled,
+}) => _images.generate(
+  provider,
+  model,
+  request,
+  session: session,
+  cancelled: cancelled,
+);
 
 Future<List<RemoteModel>> listUpstreamModels(
   ModelProvider provider,

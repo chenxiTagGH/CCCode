@@ -2357,6 +2357,245 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolImageWaiting => 'Generate image';
 
   @override
+  String get videoModeDescription => 'Storyboard, titles and music';
+
+  @override
+  String get videoPromptHint =>
+      'Add images in order. Enter a title, then one caption per line.';
+
+  @override
+  String get videoLocal => 'Local MP4';
+
+  @override
+  String get videoInfo =>
+      'Add 1–8 images. Use Storyboard to edit the shot list before local export.';
+
+  @override
+  String get videoSmart => 'Smart shots';
+
+  @override
+  String get videoBoard => 'Storyboard';
+
+  @override
+  String get videoPan => 'Pan';
+
+  @override
+  String get videoRise => 'Tilt up';
+
+  @override
+  String get videoLight => 'Warm dissolve';
+
+  @override
+  String get videoCaptions => 'Animated captions';
+
+  @override
+  String get videoCinema => 'Cinematic';
+
+  @override
+  String get videoSimple => 'Minimal';
+
+  @override
+  String get videoNoCaptions => 'No captions';
+
+  @override
+  String get videoMusic => 'Auto score';
+
+  @override
+  String get videoMountain => 'Bells & strings';
+
+  @override
+  String get videoPiano => 'Soft piano';
+
+  @override
+  String get videoSilent => 'Silent';
+
+  @override
+  String get videoVolume => 'Music volume';
+
+  @override
+  String get videoBoardHelp =>
+      'Local suggestions use framing, contrast and colour. Edit any shot before saving.';
+
+  @override
+  String get videoLabel => 'Small heading';
+
+  @override
+  String get videoLine => 'Caption';
+
+  @override
+  String get videoTagline => 'Closing line';
+
+  @override
+  String get videoEndTitle => 'Closing title';
+
+  @override
+  String get videoWrite => 'Draft with AI';
+
+  @override
+  String get videoSendTitle => 'Use the auxiliary model for this storyboard?';
+
+  @override
+  String get videoSendDetail =>
+      'Sends the title and image thumbnails to the configured auxiliary model. Usage may be billed. Replaces the draft in this window only.';
+
+  @override
+  String get videoSend => 'Send and draft';
+
+  @override
+  String get videoWriting => 'Writing storyboard…';
+
+  @override
+  String get videoInvalid =>
+      'The model returned an incomplete storyboard. Your draft was kept.';
+
+  @override
+  String get videoReset => 'Reset to local suggestions';
+
+  @override
+  String get videoEnable =>
+      'Editing a camera move enables smart shots. Editing text enables captions.';
+
+  @override
+  String get videoNoShots => 'Add pictures to start your storyboard.';
+
+  @override
+  String get videoFull => 'Use whole image';
+
+  @override
+  String get videoSplit => 'Split left and right';
+
+  @override
+  String get videoLeft => 'Left';
+
+  @override
+  String get videoRight => 'Right';
+
+  @override
+  String get videoReadFailed =>
+      'Unable to read this image. Check the source file.';
+
+  @override
+  String get videoWriteFailed =>
+      'Could not generate a storyboard. Check that the auxiliary model supports images. Your draft is unchanged.';
+
+  @override
+  String get videoLimit => 'Add up to 8 images per video.';
+
+  @override
+  String get videoNeedsImage => 'Add at least one image to create a video.';
+
+  @override
+  String get videoFFmpegMissing =>
+      'FFmpeg was not found. Local export requires FFmpeg with libx264.';
+
+  @override
+  String get videoFailed => 'Video export failed';
+
+  @override
+  String get videoExport => 'Export MP4';
+
+  @override
+  String get videoProgress => 'Exporting MP4';
+
+  @override
+  String get videoFromImage => 'Make video';
+
+  @override
+  String get videoAdd => 'Add images';
+
+  @override
+  String get videoPlay => 'Play video';
+
+  @override
+  String get videoLength => 'Total duration';
+
+  @override
+  String get videoResolution => 'Resolution';
+
+  @override
+  String get videoMotion => 'Camera motion';
+
+  @override
+  String get videoAlternate => 'Alternate zoom';
+
+  @override
+  String get videoPush => 'Zoom in';
+
+  @override
+  String get videoPull => 'Zoom out';
+
+  @override
+  String get videoStill => 'Static';
+
+  @override
+  String get videoTransition => 'Transition';
+
+  @override
+  String get videoFade => 'Dissolve';
+
+  @override
+  String get videoWipe => 'Wipe';
+
+  @override
+  String get videoCut => 'Cut';
+
+  @override
+  String get imageModeDescription =>
+      'Generate pictures or edit a reference image';
+
+  @override
+  String get imagePromptHint =>
+      'Describe an image or paste a reference and describe your changes';
+
+  @override
+  String get imageFilesOnly =>
+      'Use PNG, JPEG, WebP or GIF images up to 20 MB each.';
+
+  @override
+  String imageReferenceLimit(int count) {
+    return 'This model accepts up to $count reference images.';
+  }
+
+  @override
+  String get imageAspect => 'Aspect ratio';
+
+  @override
+  String get imageQuality => 'Quality';
+
+  @override
+  String get imageQualityAuto => 'Auto';
+
+  @override
+  String get imageQualityLow => 'Low';
+
+  @override
+  String get imageQualityMedium => 'Medium';
+
+  @override
+  String get imageQualityHigh => 'High';
+
+  @override
+  String get imageCount => 'Number of images';
+
+  @override
+  String get imageFormat => 'Output format';
+
+  @override
+  String get imageTransparent => 'Transparent PNG';
+
+  @override
+  String get imageAttach => 'Add reference image';
+
+  @override
+  String get imageContinue => 'Continue editing';
+
+  @override
+  String get imageReuse => 'Reuse settings';
+
+  @override
+  String get imageCopyPrompt => 'Copy prompt';
+
+  @override
   String get imagePickTitle => 'Pick the model to generate it with';
 
   @override

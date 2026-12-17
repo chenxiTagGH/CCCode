@@ -2281,6 +2281,233 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolImageWaiting => '生成图片';
 
   @override
+  String get videoModeDescription => '分镜、字幕与配乐';
+
+  @override
+  String get videoPromptHint => '按顺序添加图片，首行输入片名，换行可写每镜字幕';
+
+  @override
+  String get videoLocal => '本地合成';
+
+  @override
+  String get videoInfo => '按顺序添加 1–8 张图片，点「分镜」预览和编辑每一镜。导出在本机完成。';
+
+  @override
+  String get videoSmart => '智能分镜';
+
+  @override
+  String get videoBoard => '分镜';
+
+  @override
+  String get videoPan => '平移';
+
+  @override
+  String get videoRise => '上摇';
+
+  @override
+  String get videoLight => '暖光转场';
+
+  @override
+  String get videoCaptions => '动态字幕';
+
+  @override
+  String get videoCinema => '电影字幕';
+
+  @override
+  String get videoSimple => '简洁字幕';
+
+  @override
+  String get videoNoCaptions => '关闭字幕';
+
+  @override
+  String get videoMusic => '自动配乐';
+
+  @override
+  String get videoMountain => '山水弦音';
+
+  @override
+  String get videoPiano => '轻柔钢琴';
+
+  @override
+  String get videoSilent => '静音';
+
+  @override
+  String get videoVolume => '配乐音量';
+
+  @override
+  String get videoBoardHelp => '本地按构图、明暗和色彩安排镜头。可逐镜修改，保存后用于导出。';
+
+  @override
+  String get videoLabel => '小标题';
+
+  @override
+  String get videoLine => '画面字幕';
+
+  @override
+  String get videoTagline => '片尾寄语';
+
+  @override
+  String get videoEndTitle => '片尾片名';
+
+  @override
+  String get videoWrite => 'AI 写分镜';
+
+  @override
+  String get videoSendTitle => '用辅助模型编写分镜？';
+
+  @override
+  String get videoSendDetail => '将片名和图片缩略图发送给已配置的辅助模型，可能产生费用。生成结果只替换弹窗内的草稿。';
+
+  @override
+  String get videoSend => '发送并生成';
+
+  @override
+  String get videoWriting => '正在编写分镜…';
+
+  @override
+  String get videoInvalid => '模型返回的分镜不完整，已保留原草稿。';
+
+  @override
+  String get videoReset => '恢复本地分镜';
+
+  @override
+  String get videoEnable => '修改运镜会启用智能分镜，修改文案会启用字幕。';
+
+  @override
+  String get videoNoShots => '请先添加图片，再编辑分镜。';
+
+  @override
+  String get videoFull => '使用整图';
+
+  @override
+  String get videoSplit => '左右拆分';
+
+  @override
+  String get videoLeft => '左图';
+
+  @override
+  String get videoRight => '右图';
+
+  @override
+  String get videoReadFailed => '无法读取图片，请检查素材文件。';
+
+  @override
+  String get videoWriteFailed => '分镜生成失败，请检查辅助模型是否支持图片。已保留原草稿。';
+
+  @override
+  String get videoLimit => '每段视频最多添加 8 张图片。';
+
+  @override
+  String get videoNeedsImage => '请先添加至少一张图片。';
+
+  @override
+  String get videoFFmpegMissing => '找不到 FFmpeg。本地导出需要支持 libx264 的 FFmpeg。';
+
+  @override
+  String get videoFailed => '视频导出失败';
+
+  @override
+  String get videoExport => '导出 MP4';
+
+  @override
+  String get videoProgress => '正在导出 MP4';
+
+  @override
+  String get videoFromImage => '生成视频';
+
+  @override
+  String get videoAdd => '添加图片';
+
+  @override
+  String get videoPlay => '播放视频';
+
+  @override
+  String get videoLength => '总时长';
+
+  @override
+  String get videoResolution => '分辨率';
+
+  @override
+  String get videoMotion => '运镜';
+
+  @override
+  String get videoAlternate => '交替推拉';
+
+  @override
+  String get videoPush => '缓慢推近';
+
+  @override
+  String get videoPull => '缓慢拉远';
+
+  @override
+  String get videoStill => '固定镜头';
+
+  @override
+  String get videoTransition => '转场';
+
+  @override
+  String get videoFade => '叠化';
+
+  @override
+  String get videoWipe => '擦除';
+
+  @override
+  String get videoCut => '直接切换';
+
+  @override
+  String get imageModeDescription => '生成图片或编辑参考图';
+
+  @override
+  String get imagePromptHint => '描述想生成的画面，或粘贴参考图后说明想怎么改';
+
+  @override
+  String get imageFilesOnly => '请使用单张不超过 20 MB 的 PNG、JPEG、WebP 或 GIF 图片。';
+
+  @override
+  String imageReferenceLimit(int count) {
+    return '当前模型最多支持 $count 张参考图。';
+  }
+
+  @override
+  String get imageAspect => '画面比例';
+
+  @override
+  String get imageQuality => '画质';
+
+  @override
+  String get imageQualityAuto => '自动';
+
+  @override
+  String get imageQualityLow => '低';
+
+  @override
+  String get imageQualityMedium => '中';
+
+  @override
+  String get imageQualityHigh => '高';
+
+  @override
+  String get imageCount => '生成数量';
+
+  @override
+  String get imageFormat => '输出格式';
+
+  @override
+  String get imageTransparent => '透明 PNG';
+
+  @override
+  String get imageAttach => '添加参考图';
+
+  @override
+  String get imageContinue => '继续改图';
+
+  @override
+  String get imageReuse => '复用参数';
+
+  @override
+  String get imageCopyPrompt => '复制提示词';
+
+  @override
   String get imagePickTitle => '选择用来生成的模型';
 
   @override

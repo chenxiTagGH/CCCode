@@ -1,84 +1,118 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../theme/app_theme.dart';
+import '../theme/codicons.dart';
+import '../theme/workbench_theme.dart' show themeColors;
 import 'task_plan.dart';
+import 'task_plan_labels.dart';
 
 class TaskPlanIndicator extends StatelessWidget {
   const TaskPlanIndicator({
     super.key,
     required this.plan,
     required this.onTap,
+    this.expanded = false,
   });
 
   final TaskPlan plan;
   final VoidCallback onTap;
+  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final status = switch (plan.status) {
-      _
-          when plan.pauseRequested &&
-              (plan.status != TaskPlanStatus.paused || plan.resumeRequested) =>
-        l10n.taskPlanPausing,
-      _ when plan.resumeRequested => l10n.taskPlanResuming,
-      TaskPlanStatus.pending => l10n.taskPlanPending,
-      TaskPlanStatus.running => l10n.taskPlanRunning,
-      TaskPlanStatus.completed => l10n.taskPlanCompleted,
-      TaskPlanStatus.failed => l10n.taskPlanFailed,
-      TaskPlanStatus.paused => l10n.taskPlanPaused,
-      TaskPlanStatus.cancelled => l10n.taskPlanCancelled,
-    };
+    final status = plan.statusLabel(l10n);
     final color = switch (plan.status) {
-      TaskPlanStatus.completed => Colors.green,
-      TaskPlanStatus.failed => Colors.red,
-      TaskPlanStatus.paused => Colors.orange,
-      TaskPlanStatus.cancelled => Colors.grey,
-      TaskPlanStatus.running => Theme.of(context).colorScheme.primary,
-      TaskPlanStatus.pending => Theme.of(context).colorScheme.onSurfaceVariant,
+      TaskPlanStatus.completed => themeColors['charts.green'],
+      TaskPlanStatus.failed => themeColors['charts.red'],
+      TaskPlanStatus.paused => themeColors['charts.orange'],
+      TaskPlanStatus.running => themeColors['charts.blue'],
+      _ => AppColors.textMuted,
     };
-    final current = plan.currentStep;
-    final progress = switch (current) {
-      final step? when step.status == TaskStepStatus.running =>
-        ' · ${l10n.taskPlanElapsed(_formatDuration(step.elapsedAt(DateTime.now())))}',
-      _ => '',
-    };
+    final elapsed = plan.elapsedAt(DateTime.now());
+    final time = elapsed.inSeconds > 0 ? taskDuration(elapsed, l10n) : null;
+    final label = plan.status == TaskPlanStatus.completed
+        ? l10n.taskPlanTitle
+        : status;
+    final description = [
+      status,
+      plan.countLabel,
+      if (time != null) l10n.taskPlanElapsed(time),
+    ].join(', ');
     return Semantics(
       button: true,
-      label: '$status, ${plan.completedCount}/${plan.steps.length}$progress',
+      expanded: expanded,
+      label: description,
+      onTap: onTap,
+      excludeSemantics: true,
       child: Tooltip(
-        message: l10n.taskPlanOpen,
+        message: '${l10n.taskPlanTitle} · $description',
         child: Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(18),
+          color: expanded ? AppColors.hover : AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: BorderSide(color: AppColors.partBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(18),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.task_alt, size: 15, color: color),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$status · ${plan.completedCount}/${plan.steps.length}',
-                    style: Theme.of(context).textTheme.labelMedium,
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final width = bounds.maxWidth;
+                if (width < 54) {
+                  return Icon(Codicons.tasklist, size: 16, color: color);
+                }
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
                   ),
-                ],
-              ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Codicons.tasklist, size: 14, color: color),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          width < 155
+                              ? plan.countLabel
+                              : '$label · ${plan.countLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      if (time != null && width >= 222) ...[
+                        const SizedBox(width: 7),
+                        Text(
+                          time,
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                      if (width >= 95) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          expanded ? Codicons.chevronUp : Codicons.chevronDown,
+                          size: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),
       ),
     );
-  }
-
-  static String _formatDuration(Duration duration) {
-    final seconds = duration.inSeconds;
-    if (seconds < 60) return '${seconds}s';
-    final minutes = seconds ~/ 60;
-    final remainder = seconds % 60;
-    return remainder == 0 ? '${minutes}m' : '${minutes}m ${remainder}s';
   }
 }

@@ -198,7 +198,13 @@ void main() {
         'n': 2,
         'quality': 'high',
         'background': 'transparent',
+        'output_format': 'webp',
+        'output_compression': 82,
       });
+      expect(
+        imageGenerationBody('gpt-image-1', const ImageRequest(prompt: 'a fox')),
+        {'model': 'gpt-image-1', 'prompt': 'a fox'},
+      );
       expect(imageGenerationBody('flux-dev', request), {
         'model': 'flux-dev',
         'prompt': 'a fox',

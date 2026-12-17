@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../chat/chat_column.dart';
 import 'task_plan.dart';
 import 'task_plan_controller.dart';
 import 'task_plan_drawer.dart';
@@ -13,6 +14,7 @@ class TaskPlanPanel extends StatefulWidget {
     super.key,
     required this.controller,
     required this.child,
+    this.titleBarHeight = 0,
     this.onPause,
     this.onResume,
     this.onRetry,
@@ -21,6 +23,13 @@ class TaskPlanPanel extends StatefulWidget {
 
   final TaskPlanController controller;
   final Widget child;
+
+  /// Chats without a local title bar keep the floating toggle.
+  final double titleBarHeight;
+
+  static Widget? indicatorOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TitleIndicator>()?.indicator;
+
   final VoidCallback? onPause;
   final VoidCallback? onResume;
   final VoidCallback? onRetry;
@@ -48,6 +57,7 @@ class _TaskPlanPanelState extends State<TaskPlanPanel> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_changed);
+      _lastStatus = null;
       widget.controller.addListener(_changed);
       _changed();
     }
@@ -55,37 +65,39 @@ class _TaskPlanPanelState extends State<TaskPlanPanel> {
 
   void _changed() {
     final plan = widget.controller.value;
-    if (plan == null) {
-      _lastStatus = null;
-      _lastPlanHash = 0;
-      _clock?.cancel();
-      _clock = null;
-      if (mounted) setState(() => _drawerOpen = false);
-      return;
+    final status = plan?.status;
+    final hash = plan == null
+        ? 0
+        : Object.hash(
+            plan.title,
+            Object.hashAll(
+              plan.steps.map((step) => Object.hash(step.id, step.title)),
+            ),
+          );
+    final newPlan = _lastStatus == null || hash != _lastPlanHash;
+    final justFailed = status == TaskPlanStatus.failed && _lastStatus != status;
+    final completionChanged =
+        (_lastStatus == TaskPlanStatus.completed) !=
+        (status == TaskPlanStatus.completed);
+    // Repeated snapshots must respect a manual reopen after completion.
+    if (status == null || newPlan || completionChanged || justFailed) {
+      _drawerOpen = status != null && status != TaskPlanStatus.completed;
     }
-    final hash = Object.hash(
-      plan.title,
-      Object.hashAll(plan.steps.map((step) => Object.hash(step.id, step.title))),
-    );
-    final isNewPlan = hash != _lastPlanHash;
-    final justFailed =
-        plan.status == TaskPlanStatus.failed && _lastStatus != TaskPlanStatus.failed;
-    _lastStatus = plan.status;
-    if (isNewPlan || justFailed) {
-      _lastPlanHash = hash;
-      if (mounted) setState(() => _drawerOpen = true);
-    }
-    final ticking = _drawerOpen && plan.status == TaskPlanStatus.running;
-    if (ticking && _clock == null) {
-      _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
+    _lastStatus = status;
+    _lastPlanHash = hash;
+    if (status == TaskPlanStatus.running &&
+        plan!.currentStep?.runningSince != null) {
+      _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        setState(() {});
       });
-    } else if (!ticking) {
+    } else {
       _clock?.cancel();
       _clock = null;
     }
-    if (mounted) setState(() {});
+    setState(() {});
   }
+
+  void _close() => setState(() => _drawerOpen = false);
 
   @override
   void dispose() {
@@ -96,61 +108,72 @@ class _TaskPlanPanelState extends State<TaskPlanPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final plan = widget.controller.value;
+    final inTitle = widget.titleBarHeight > 0;
+    final right = math.max(12.0, ChatColumnInset.of(context));
+    final left = math.max(12.0, ChatColumnInset.leftOf(context));
+    final indicator = plan == null
+        ? null
+        : TapRegion(
+            groupId: this,
+            child: TaskPlanIndicator(
+              plan: plan,
+              expanded: _drawerOpen,
+              onTap: () => setState(() => _drawerOpen = !_drawerOpen),
+            ),
+          );
     return Stack(
       fit: StackFit.expand,
       children: [
-        widget.child,
-        ValueListenableBuilder(
-          valueListenable: widget.controller,
-          builder: (context, plan, _) {
-            if (plan == null) return const SizedBox.shrink();
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned(
-                  top: 10,
-                  right: 12,
-                  child: TaskPlanIndicator(plan: plan, onTap: () => setState(() => _drawerOpen = true)),
-                ),
-                if (_drawerOpen)
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final width = math.min(
-                          360.0,
-                          math.max(0.0, constraints.maxWidth - 24),
-                        );
-                        final height = math.min(
-                          420.0,
-                          math.max(0.0, constraints.maxHeight - 24),
-                        );
-                        return Align(
-                          alignment: Alignment.topRight,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: width,
-                              height: height,
-                              child: TaskPlanDrawer(
-                                plan: plan,
-                                onClose: () =>
-                                    setState(() => _drawerOpen = false),
-                                onPause: widget.onPause,
-                                onResume: widget.onResume,
-                                onRetry: widget.onRetry,
-                                onStop: widget.onStop,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            );
-          },
+        _TitleIndicator(
+          indicator: inTitle ? indicator : null,
+          child: widget.child,
         ),
+        if (plan != null && _drawerOpen)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                left,
+                inTitle ? widget.titleBarHeight + 4 : 12,
+                right,
+                12,
+              ),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: TapRegion(
+                  groupId: this,
+                  onTapOutside: inTitle ? (_) => _close() : null,
+                  child: TaskPlanDrawer(
+                    plan: plan,
+                    inTitleBar: inTitle,
+                    onClose: _close,
+                    onPause: widget.onPause,
+                    onResume: widget.onResume,
+                    onRetry: widget.onRetry,
+                    onStop: widget.onStop,
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (!inTitle && indicator != null)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(left, 12, right, 12),
+              child: Align(alignment: Alignment.topRight, child: indicator),
+            ),
+          ),
       ],
     );
   }
+}
+
+class _TitleIndicator extends InheritedWidget {
+  const _TitleIndicator({required this.indicator, required super.child});
+
+  final Widget? indicator;
+
+  @override
+  bool updateShouldNotify(_TitleIndicator oldWidget) =>
+      indicator != oldWidget.indicator;
 }

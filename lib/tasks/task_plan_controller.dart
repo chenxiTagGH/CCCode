@@ -55,7 +55,10 @@ class TaskPlanController extends ValueNotifier<TaskPlan?> {
     }
   }
 
-  void create({String title = 'Task plan', required List<TaskStep> steps}) {
+  void create({
+    String title = TaskPlan.defaultTitle,
+    required List<TaskStep> steps,
+  }) {
     if (title.trim().isEmpty || steps.isEmpty) return;
     if (steps.any((step) => step.id.isEmpty || step.title.trim().isEmpty)) return;
     if (steps.map((step) => step.id).toSet().length != steps.length) return;
@@ -372,7 +375,7 @@ class TaskPlanController extends ValueNotifier<TaskPlan?> {
     };
     _set(
       TaskPlan(
-        title: title ?? previous?.title ?? 'Task plan',
+        title: title ?? previous?.title ?? TaskPlan.defaultTitle,
         steps: steps,
         status: status,
         startedAt: previous?.startedAt ?? (active == null ? null : _now()),

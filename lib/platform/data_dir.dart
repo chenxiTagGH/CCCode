@@ -133,6 +133,8 @@ class DataDirectory {
   /// them are.
   String get imagesDir => p.join(path, 'images');
 
+  String get videosDir => p.join(path, 'videos');
+
   /// The app's own entries, all others' left alone: what moving the folder
   /// copies and removing old data deletes.
   static const items = [
@@ -151,6 +153,7 @@ class DataDirectory {
     'extensions',
     'browser',
     'images',
+    'videos',
     // Where the providers' keys are kept where the system has no keychain
     // of its own (Windows' DPAPI files, Linux's fallback; see
     // secret_store_io.dart). Moving the folder without it left the

@@ -422,7 +422,7 @@ class ImageHost {
   static const remoteFolder = '/tmp/cccode-images';
 
   /// Past this a reference is not read.
-  static const _maxBytes = 20 << 20;
+  static const maxReferenceBytes = 20 << 20;
 
   RemoteIdeFileService get _files => RemoteIdeFileService(
     SshHosts.instance[RemoteLocation.hostOf(cwd)!],
@@ -444,7 +444,7 @@ class ImageHost {
     } on Object catch (error) {
       throw ImageToolError('Could not read $full: $error');
     }
-    if (bytes.length > _maxBytes) {
+    if (bytes.length > maxReferenceBytes) {
       throw ImageToolError('$full is too large (over 20 MB).');
     }
     final type = imageMediaType(bytes);

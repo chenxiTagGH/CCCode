@@ -4228,6 +4228,456 @@ abstract class AppLocalizations {
   /// **'Generate image'**
   String get toolImageWaiting;
 
+  /// No description provided for @videoModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Storyboard, titles and music'**
+  String get videoModeDescription;
+
+  /// No description provided for @videoPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add images in order. Enter a title, then one caption per line.'**
+  String get videoPromptHint;
+
+  /// No description provided for @videoLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local MP4'**
+  String get videoLocal;
+
+  /// No description provided for @videoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 1–8 images. Use Storyboard to edit the shot list before local export.'**
+  String get videoInfo;
+
+  /// No description provided for @videoSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shots'**
+  String get videoSmart;
+
+  /// No description provided for @videoBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Storyboard'**
+  String get videoBoard;
+
+  /// No description provided for @videoPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get videoPan;
+
+  /// No description provided for @videoRise.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilt up'**
+  String get videoRise;
+
+  /// No description provided for @videoLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm dissolve'**
+  String get videoLight;
+
+  /// No description provided for @videoCaptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated captions'**
+  String get videoCaptions;
+
+  /// No description provided for @videoCinema.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinematic'**
+  String get videoCinema;
+
+  /// No description provided for @videoSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal'**
+  String get videoSimple;
+
+  /// No description provided for @videoNoCaptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No captions'**
+  String get videoNoCaptions;
+
+  /// No description provided for @videoMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto score'**
+  String get videoMusic;
+
+  /// No description provided for @videoMountain.
+  ///
+  /// In en, this message translates to:
+  /// **'Bells & strings'**
+  String get videoMountain;
+
+  /// No description provided for @videoPiano.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft piano'**
+  String get videoPiano;
+
+  /// No description provided for @videoSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get videoSilent;
+
+  /// No description provided for @videoVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Music volume'**
+  String get videoVolume;
+
+  /// No description provided for @videoBoardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Local suggestions use framing, contrast and colour. Edit any shot before saving.'**
+  String get videoBoardHelp;
+
+  /// No description provided for @videoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Small heading'**
+  String get videoLabel;
+
+  /// No description provided for @videoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get videoLine;
+
+  /// No description provided for @videoTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing line'**
+  String get videoTagline;
+
+  /// No description provided for @videoEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing title'**
+  String get videoEndTitle;
+
+  /// No description provided for @videoWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft with AI'**
+  String get videoWrite;
+
+  /// No description provided for @videoSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the auxiliary model for this storyboard?'**
+  String get videoSendTitle;
+
+  /// No description provided for @videoSendDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the title and image thumbnails to the configured auxiliary model. Usage may be billed. Replaces the draft in this window only.'**
+  String get videoSendDetail;
+
+  /// No description provided for @videoSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send and draft'**
+  String get videoSend;
+
+  /// No description provided for @videoWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing storyboard…'**
+  String get videoWriting;
+
+  /// No description provided for @videoInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The model returned an incomplete storyboard. Your draft was kept.'**
+  String get videoInvalid;
+
+  /// No description provided for @videoReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to local suggestions'**
+  String get videoReset;
+
+  /// No description provided for @videoEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing a camera move enables smart shots. Editing text enables captions.'**
+  String get videoEnable;
+
+  /// No description provided for @videoNoShots.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pictures to start your storyboard.'**
+  String get videoNoShots;
+
+  /// No description provided for @videoFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Use whole image'**
+  String get videoFull;
+
+  /// No description provided for @videoSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split left and right'**
+  String get videoSplit;
+
+  /// No description provided for @videoLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get videoLeft;
+
+  /// No description provided for @videoRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get videoRight;
+
+  /// No description provided for @videoReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read this image. Check the source file.'**
+  String get videoReadFailed;
+
+  /// No description provided for @videoWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not generate a storyboard. Check that the auxiliary model supports images. Your draft is unchanged.'**
+  String get videoWriteFailed;
+
+  /// No description provided for @videoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add up to 8 images per video.'**
+  String get videoLimit;
+
+  /// No description provided for @videoNeedsImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one image to create a video.'**
+  String get videoNeedsImage;
+
+  /// No description provided for @videoFFmpegMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'FFmpeg was not found. Local export requires FFmpeg with libx264.'**
+  String get videoFFmpegMissing;
+
+  /// No description provided for @videoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Video export failed'**
+  String get videoFailed;
+
+  /// No description provided for @videoExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export MP4'**
+  String get videoExport;
+
+  /// No description provided for @videoProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting MP4'**
+  String get videoProgress;
+
+  /// No description provided for @videoFromImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Make video'**
+  String get videoFromImage;
+
+  /// No description provided for @videoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add images'**
+  String get videoAdd;
+
+  /// No description provided for @videoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get videoPlay;
+
+  /// No description provided for @videoLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Total duration'**
+  String get videoLength;
+
+  /// No description provided for @videoResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get videoResolution;
+
+  /// No description provided for @videoMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera motion'**
+  String get videoMotion;
+
+  /// No description provided for @videoAlternate.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate zoom'**
+  String get videoAlternate;
+
+  /// No description provided for @videoPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get videoPush;
+
+  /// No description provided for @videoPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get videoPull;
+
+  /// No description provided for @videoStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Static'**
+  String get videoStill;
+
+  /// No description provided for @videoTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition'**
+  String get videoTransition;
+
+  /// No description provided for @videoFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissolve'**
+  String get videoFade;
+
+  /// No description provided for @videoWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe'**
+  String get videoWipe;
+
+  /// No description provided for @videoCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get videoCut;
+
+  /// No description provided for @imageModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate pictures or edit a reference image'**
+  String get imageModeDescription;
+
+  /// No description provided for @imagePromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe an image or paste a reference and describe your changes'**
+  String get imagePromptHint;
+
+  /// No description provided for @imageFilesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Use PNG, JPEG, WebP or GIF images up to 20 MB each.'**
+  String get imageFilesOnly;
+
+  /// No description provided for @imageReferenceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This model accepts up to {count} reference images.'**
+  String imageReferenceLimit(int count);
+
+  /// No description provided for @imageAspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio'**
+  String get imageAspect;
+
+  /// No description provided for @imageQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get imageQuality;
+
+  /// No description provided for @imageQualityAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get imageQualityAuto;
+
+  /// No description provided for @imageQualityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get imageQualityLow;
+
+  /// No description provided for @imageQualityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get imageQualityMedium;
+
+  /// No description provided for @imageQualityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get imageQualityHigh;
+
+  /// No description provided for @imageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of images'**
+  String get imageCount;
+
+  /// No description provided for @imageFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Output format'**
+  String get imageFormat;
+
+  /// No description provided for @imageTransparent.
+  ///
+  /// In en, this message translates to:
+  /// **'Transparent PNG'**
+  String get imageTransparent;
+
+  /// No description provided for @imageAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reference image'**
+  String get imageAttach;
+
+  /// No description provided for @imageContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue editing'**
+  String get imageContinue;
+
+  /// No description provided for @imageReuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reuse settings'**
+  String get imageReuse;
+
+  /// No description provided for @imageCopyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy prompt'**
+  String get imageCopyPrompt;
+
   /// No description provided for @imagePickTitle.
   ///
   /// In en, this message translates to:

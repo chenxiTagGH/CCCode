@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../images/image_creation.dart';
 import '../kernel/agent_kernel.dart';
 import '../kernel/kernel_event.dart';
 import '../kernel/kernel_registry.dart';
@@ -12,6 +13,7 @@ import '../kernel/transcript.dart';
 import '../remote/remote_location.dart';
 import '../tasks/task_plan.dart';
 import '../tasks/task_plan_controller.dart';
+import '../videos/video_creation.dart';
 import 'chat_feed.dart';
 import 'chat_models.dart';
 import 'composer/composer_draft.dart';
@@ -110,7 +112,11 @@ class ChatSession extends ChangeNotifier implements ChatFeed {
     this.quietAfterText = const Duration(seconds: 5),
     ChangeReviewOpener? openReview,
     TaskPlanController? taskPlanController,
+    ImageCreation? imageCreation,
+    VideoCreation? videoCreation,
   }) : kernels = kernels ?? KernelRegistry.all,
+       imageCreation = imageCreation ?? ImageCreation(),
+       videoCreation = videoCreation ?? VideoCreation(),
        taskPlanController = taskPlanController ?? TaskPlanController(),
        _openReview =
            openReview ?? (reviewSupported ? ChangeReview.open : null) {
@@ -258,6 +264,8 @@ class ChatSession extends ChangeNotifier implements ChatFeed {
   /// What is typed in its composer and not sent, while another
   /// conversation shows.
   final ComposerDraft draft = ComposerDraft();
+  final ImageCreation imageCreation;
+  final VideoCreation videoCreation;
 
   @override
   ({int index, ComposerDraft draft})? editing;
@@ -1286,6 +1294,8 @@ class ChatSession extends ChangeNotifier implements ChatFeed {
       ..dispose();
     unawaited(_subscription?.cancel());
     _kernel.dispose();
+    imageCreation.dispose();
+    videoCreation.dispose();
     taskPlanController.dispose();
     super.dispose();
   }

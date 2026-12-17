@@ -19,6 +19,7 @@ Future<List<GeneratedImage>> generateImages(
   ProviderModel model,
   ImageRequest request, {
   String? session,
+  Future<void>? cancelled,
 }) async => throw const UpstreamException('Not available on the web.');
 
 Future<void> stopModelProxy() async {}

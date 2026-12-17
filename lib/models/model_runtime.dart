@@ -33,7 +33,14 @@ Future<List<GeneratedImage>> generateImages(
   ProviderModel model,
   ImageRequest request, {
   String? session,
-}) => platform.generateImages(provider, model, request, session: session);
+  Future<void>? cancelled,
+}) => platform.generateImages(
+  provider,
+  model,
+  request,
+  session: session,
+  cancelled: cancelled,
+);
 
 /// The ChatGPT (Codex) providers' accounts: signing in, their quota.
 CodexService get codexService => platform.codexService;

@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 
 import '../channel/channel_setup.dart';
 import '../ide/ide_menu.dart';
+import '../images/image_results.dart';
+import '../images/media_creation.dart';
 import '../kernel/kernel_types.dart';
 import '../kernel/claude_code/claude_path_setting.dart' show installLocalClaude;
 import '../keybindings/chat_keybindings.dart';
@@ -19,6 +21,7 @@ import '../remote/remote_status.dart' show ClaudeInstallBanner, SshHostBanner;
 import '../stash/stash_actions.dart';
 import '../stash/stash_store.dart';
 import '../theme/app_theme.dart';
+import '../videos/video_widgets.dart';
 import '../workspace/editor_launcher.dart';
 import '../workspace/title_bar_double_click.dart';
 import '../workspace/window_controls.dart';
@@ -218,13 +221,50 @@ class _ChatScreenState extends State<ChatScreen>
   void _widthChanged() => setState(() {});
 
   late final ChatSession _session = widget.session ?? ChatSession();
-  final GlobalKey<ChatComposerState> _composerKey = GlobalKey();
+  // Separate editors keep drafts, undo and pending paste operations isolated.
+  final _chatComposerKey = GlobalKey<ChatComposerState>();
+  final _imageComposerKey = GlobalKey<ChatComposerState>();
+  final _videoComposerKey = GlobalKey<ChatComposerState>();
+  ComposerMode _mode = ComposerMode.chat;
+
+  GlobalKey<ChatComposerState> get _composerKey => switch (_mode) {
+    ComposerMode.chat => _chatComposerKey,
+    ComposerMode.image => _imageComposerKey,
+    ComposerMode.video => _videoComposerKey,
+  };
+
+  MediaCreation? get _media => switch (_mode) {
+    ComposerMode.chat => null,
+    ComposerMode.image => _session.imageCreation,
+    ComposerMode.video => _session.videoCreation,
+  };
+
+  void _switchMode(ComposerMode mode) {
+    if (_mode == mode) return;
+    setState(() {
+      _mode = mode;
+      _wasStarting = _starting;
+    });
+  }
+
+  void _makeVideo(ImageAttachment frame) {
+    _switchMode(ComposerMode.video);
+    // This output is always local, even when the agent uses a remote workspace.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _mode != ComposerMode.video) return;
+      _videoComposerKey.currentState?.appendVideoFrame(frame);
+    });
+  }
+
   final GlobalKey _historyKey = GlobalKey();
   bool _contextPanelOpen = false;
   bool _renaming = false;
 
   /// Nothing was sent yet: the composer is in the middle, under [start].
-  bool get _starting => widget.start != null && _session.itemCount == 0;
+  bool get _starting =>
+      _mode == ComposerMode.chat &&
+      widget.start != null &&
+      _session.itemCount == 0;
   late bool _wasStarting = _starting;
 
   /// Lays the screen out anew as the first message moves the composer down
@@ -470,7 +510,7 @@ class _ChatScreenState extends State<ChatScreen>
   @override
   Object? chatContextKey(String key) => switch (key) {
     ChatContextKeys.inChat => _keyScope.hasFocus,
-    ChatContextKeys.requestInProgress => _session.isStreaming,
+    ChatContextKeys.requestInProgress => _media?.busy ?? _session.isStreaming,
     ChatContextKeys.hasToolConfirmation =>
       _session.pendingInteraction is ApprovalRequest,
     ChatContextKeys.subagentVisible => _agentShown != null,
@@ -482,7 +522,9 @@ class _ChatScreenState extends State<ChatScreen>
     ChatCommandIds.focusInput: _focusInput,
     ChatCommandIds.focusList: _focusList,
     ChatCommandIds.find: _findIn,
-    if (_session.isStreaming)
+    if (_media case final media? when media.busy)
+      ChatCommandIds.cancel: media.cancel,
+    if (_media == null && _session.isStreaming)
       ChatCommandIds.cancel: () => stopTurn(context, _session),
     if (_session.pendingInteraction is ApprovalRequest) ...{
       ChatCommandIds.acceptTool: () =>
@@ -495,6 +537,8 @@ class _ChatScreenState extends State<ChatScreen>
       ChatCommandIds.renameAgent: () => setState(() => _renaming = true),
     if (_agentShown != null) ChatCommandIds.closeSubagent: _back,
   };
+
+  bool get _hasTitleBar => !widget.embedded && (widget.titleBar || _renaming);
 
   Widget _buildTitleBar() {
     final style = TextStyle(
@@ -539,14 +583,27 @@ class _ChatScreenState extends State<ChatScreen>
             LayoutId(id: _TitleBarSlot.leading, child: leading),
           LayoutId(
             id: _TitleBarSlot.title,
-            child: Row(
-              children: [
-                Expanded(
-                  // The title at the bar's start, as the row macOS draws
-                  // has it (Windows draws none of it: see window_header/).
-                  child: Align(alignment: Alignment.centerLeft, child: title),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final progress = TaskPlanPanel.indicatorOf(context);
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: title,
+                      ),
+                    ),
+                    if (progress != null)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: bounds.maxWidth * .65,
+                        ),
+                        child: TitleBarControls(child: progress),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
           if (widget.trailing case final trailing?)
@@ -853,6 +910,7 @@ class _ChatScreenState extends State<ChatScreen>
         listenable: _session,
         builder: (context, child) => TaskPlanPanel(
           controller: _session.taskPlanController,
+          titleBarHeight: _hasTitleBar ? AppMetrics.titleBarHeight : 0,
           onPause: _session.canPauseTask ? _session.pauseTask : null,
           onResume: _session.canResumeTask ? _session.resumeTask : null,
           onRetry: _session.retryTask,
@@ -870,8 +928,7 @@ class _ChatScreenState extends State<ChatScreen>
         children: [
           // The session's title, in the row the window's header leaves it
           // (macOS draws a title bar of its own over it; see AppMetrics).
-          if (!widget.embedded && (widget.titleBar || _renaming))
-            _buildTitleBar(),
+          if (_hasTitleBar) _buildTitleBar(),
           // Esc goes back from a subagent: a keybinding of the chat's
           // (closeSubagent).
           Expanded(
@@ -922,6 +979,21 @@ class _ChatScreenState extends State<ChatScreen>
                             ? const _HistoryLoading()
                             : const SizedBox.shrink(),
                       ),
+                      if (_mode == ComposerMode.video)
+                        VideoResults(
+                          creation: _session.videoCreation,
+                          maxWidth: _maxContentWidth,
+                        ),
+                      if (_mode == ComposerMode.image)
+                        ImageResults(
+                          onVideo: _makeVideo,
+                          creation: _session.imageCreation,
+                          maxWidth: _maxContentWidth,
+                          onEdit: (path) =>
+                              _imageComposerKey.currentState?.editResult(path),
+                          onReuse: (prompt) => _imageComposerKey.currentState
+                              ?.reusePrompt(prompt),
+                        ),
                     ],
                   ),
                 ),
@@ -1104,7 +1176,9 @@ class _ChatScreenState extends State<ChatScreen>
         ChatComposer(
           key: _composerKey,
           session: _session,
-          draft: _session.draft,
+          draft: _media?.draft ?? _session.draft,
+          mode: _mode,
+          onModeChanged: kIsWeb ? null : _switchMode,
           openEditor: widget.openEditor,
           // A remote project's: this machine's files are copied there.
           hostFiles: switch (_session.kernelContext.cwd) {

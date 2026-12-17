@@ -445,6 +445,7 @@ class CodexAccounts extends CodexService {
     Uri url,
     List<int> body, {
     required ContentType contentType,
+    HttpClient? client,
     String? session,
     bool events = false,
     Duration timeout = const Duration(minutes: 5),
@@ -468,7 +469,7 @@ class CodexAccounts extends CodexService {
             account,
             rejected: rejected,
           );
-          final request = await _http.postUrl(url);
+          final request = await (client ?? _http).postUrl(url);
           codexHeaders(
             token,
             accountId: account.accountId,
